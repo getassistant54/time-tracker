@@ -463,13 +463,37 @@ input[type="color"] {
 
 /* Category item */
 .cat-item {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--surface-soft);
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.cat-item:hover {
+  border-color: #cbd5e1;
+  background: #f1f5f9;
+}
+
+.cat-item-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--surface-soft);
-  font-size: 14px;
+}
+
+.cat-details {
+  display: none;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cat-item.expanded .cat-details {
+  display: flex;
 }
 
 .cat-left { display: flex; align-items: center; gap: 10px; font-weight: 500; }

@@ -40,6 +40,20 @@ public class WinTracker {
         return elapsedMs / 1000;
     }
 
+    public static bool IsZoomCallActive() {
+        try {
+            if (Process.GetProcessesByName("CptHost").Length > 0) return true;
+            foreach (Process p in Process.GetProcessesByName("Zoom")) {
+                string t = p.MainWindowTitle ?? "";
+                if (t.IndexOf("Zoom Конференция", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    t.IndexOf("Zoom Meeting", StringComparison.OrdinalIgnoreCase) >= 0) {
+                    return true;
+                }
+            }
+        } catch {}
+        return false;
+    }
+
     public static string[] GetSnapshot() {
         IntPtr hwnd = GetForegroundWindow();
         string title = "";
@@ -60,7 +74,8 @@ public class WinTracker {
         }
 
         uint idle = GetIdleSeconds();
-        return new string[] { appName, title, idle.ToString() };
+        bool zoomCall = IsZoomCallActive();
+        return new string[] { appName, title, idle.ToString(), zoomCall ? "1" : "0" };
     }
 }
 "@
@@ -74,6 +89,7 @@ while ($true) {
             app = $snap[0]
             title = $snap[1]
             idleSec = [int]$snap[2]
+            inZoomCall = ($snap[3] -eq "1")
             ts = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
         }
         $json = $obj | ConvertTo-Json -Compress

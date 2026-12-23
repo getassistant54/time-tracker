@@ -86,9 +86,17 @@ function handleSample(sample) {
   const idleThreshold = Number(settings.idle_threshold_sec || 240);
   const activeProjectId = settings.active_project_id ? Number(settings.active_project_id) : null;
 
-  const appName = (sample.app || '').trim();
-  const windowTitle = (sample.title || '').trim();
+  let appName = (sample.app || '').trim();
+  let windowTitle = (sample.title || '').trim();
   const idleSec = Number(sample.idleSec || 0);
+  const inZoomCall = Boolean(sample.inZoomCall);
+
+  // If a Zoom meeting is running in the background and user is just listening (no mouse/keyboard for >=15s),
+  // attribute that listening time to Zoom instead of whatever window (e.g. Skrinshoter) was left on top.
+  if (!isPaused && inZoomCall && idleSec >= 15 && appName.toLowerCase() !== 'zoom') {
+    appName = 'Zoom';
+    windowTitle = 'Zoom Конференция';
+  }
 
   if (isPaused || !appName || IGNORED_SYSTEM_APPS.has(appName.toLowerCase())) {
     currentSession = null;
@@ -117,7 +125,7 @@ function handleSample(sample) {
   }
 
   const category = detectCategory({ appName, windowTitle, domain });
-  const isCall = isCallActivity({ appName, windowTitle, domain, category });
+  const isCall = inZoomCall || isCallActivity({ appName, windowTitle, domain, category });
   const isIdle = !isCall && idleSec >= idleThreshold;
 
   // Ignore the tracker's own dashboard page so viewing stats doesn't clutter work time
@@ -267,6 +275,7 @@ function buildReport(fromStr, toStr) {
   }
 
   const categoryTotals = {};
+  const categoryItemsMap = new Map();
   const inboxGroups = new Map();
 
   for (const s of sessions) {
@@ -280,6 +289,35 @@ function buildReport(fromStr, toStr) {
     totalSec += dur;
     if (s.category === 'call') callSec += dur;
     categoryTotals[s.category] = (categoryTotals[s.category] || 0) + dur;
+
+    // Collect details for expandable category list
+    if (!categoryItemsMap.has(s.category)) {
+      categoryItemsMap.set(s.category, new Map());
+    }
+    const catMap = categoryItemsMap.get(s.category);
+    const catLabel = s.chrome_profile
+      ? `[${s.chrome_profile}] ${s.window_title || s.domain || s.app_name}`
+      : s.window_title || s.domain || s.app_name;
+    const catKey = `${s.app_name}||${catLabel}`;
+    if (!catMap.has(catKey)) {
+      catMap.set(catKey, {
+        app_name: s.app_name,
+        label: catLabel,
+        project_name: s.project_name || '',
+        project_color: s.project_color || '',
+        first_started_at: s.started_at,
+        last_ended_at: s.ended_at,
+        duration_sec: 0,
+      });
+    }
+    const ci = catMap.get(catKey);
+    ci.duration_sec += dur;
+    ci.first_started_at = Math.min(ci.first_started_at, s.started_at);
+    ci.last_ended_at = Math.max(ci.last_ended_at, s.ended_at);
+    if (s.project_name && !ci.project_name) {
+      ci.project_name = s.project_name;
+      ci.project_color = s.project_color || '';
+    }
 
     if (s.project_id && projectMap.has(s.project_id)) {
       assignedSec += dur;
@@ -401,6 +439,13 @@ function buildReport(fromStr, toStr) {
     }
   }
 
+  const byCategoryDetails = {};
+  for (const [cat, cmap] of categoryItemsMap.entries()) {
+    byCategoryDetails[cat] = Array.from(cmap.values())
+      .sort((a, b) => b.duration_sec - a.duration_sec)
+      .slice(0, 20);
+  }
+
   return {
     from: fromStr,
     to: toStr,
@@ -414,6 +459,7 @@ function buildReport(fromStr, toStr) {
     },
     byProject,
     byCategory: categoryTotals,
+    byCategoryDetails,
     inbox,
     timeline,
   };

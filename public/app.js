@@ -328,17 +328,39 @@ function renderOverview() {
     ? rows.join('')
     : '<div class="empty">За выбранный период пока нет записей</div>';
 
-  // Categories
+  // Categories (expandable!)
   const catEl = document.getElementById('categoriesReportList');
   const cats = Object.entries(r.byCategory || {}).sort((a, b) => b[1] - a[1]);
+  const catDetailsMap = r.byCategoryDetails || {};
   catEl.innerHTML = cats.length
     ? cats
         .map(([cat, sec]) => {
           const meta = CATEGORY_META[cat] || { label: cat, icon: '💻' };
+          const items = catDetailsMap[cat] || [];
+          const detailsHtml = items
+            .map((it) => {
+              const timeStr = `${formatTime(it.first_started_at)}–${formatTime(it.last_ended_at)}`;
+              const projTag = it.project_name
+                ? `<span style="color:${escapeHtml(it.project_color || '#6b7280')}; font-weight:600;">· ${escapeHtml(it.project_name)}</span>`
+                : '';
+              return `
+                <div class="detail-line">
+                  <span class="detail-name" title="${escapeHtml(it.label)}">
+                    <span style="color:#9ca3af; font-size:11.5px;">${timeStr}</span> ${escapeHtml(it.label)} ${projTag}
+                  </span>
+                  <span style="white-space:nowrap; font-weight:600;">${formatDuration(it.duration_sec)}</span>
+                </div>
+              `;
+            })
+            .join('');
+
           return `
-            <div class="cat-item">
-              <div class="cat-left"><span>${meta.icon}</span><span>${meta.label}</span></div>
-              <b>${formatDuration(sec)}</b>
+            <div class="cat-item" onclick="this.classList.toggle('expanded')">
+              <div class="cat-item-top">
+                <div class="cat-left"><span>${meta.icon}</span><span>${meta.label}</span></div>
+                <b>${formatDuration(sec)}</b>
+              </div>
+              <div class="cat-details">${detailsHtml || '<span class="hint">Нет подробностей</span>'}</div>
             </div>
           `;
         })

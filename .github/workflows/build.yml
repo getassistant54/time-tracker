@@ -85,10 +85,11 @@ jobs:
       - name: Package fallback Mac archive if DMG unavailable
         run: |
           if ! ls release-files/*.dmg >/dev/null 2>&1; then
+            VER="${GITHUB_REF_NAME#v}"
             mkdir -p /tmp/TimeTracker-Mac
             cp -r src public chrome-extension assets package.json README.md start-mac.command stop-mac.command /tmp/TimeTracker-Mac/
             chmod +x /tmp/TimeTracker-Mac/start-mac.command /tmp/TimeTracker-Mac/stop-mac.command
-            (cd /tmp && zip -r "$GITHUB_WORKSPACE/release-files/TimeTracker-Mac-1.0.0.zip" TimeTracker-Mac)
+            (cd /tmp && zip -r "$GITHUB_WORKSPACE/release-files/TimeTracker-Mac-${VER}.zip" TimeTracker-Mac)
           fi
 
       - name: Publish GitHub Release
@@ -96,10 +97,14 @@ jobs:
         with:
           name: "Трекер времени ${{ github.ref_name }}"
           body: |
-            ### Скачать «Трекер времени»
+            ### Скачать «Трекер времени» (${{ github.ref_name }})
 
-            - **Windows:** скачайте и запустите `TimeTracker-Setup-1.0.0.exe` (Node.js не нужен).
-            - **macOS:** скачайте `.dmg` (или `TimeTracker-Mac-1.0.0.zip`, если `.dmg` недоступен — инструкция внутри в `README.md`).
+            - **Windows:** скачайте и запустите `TimeTracker-Setup-*.exe` (Node.js не нужен).
+            - **macOS:** скачайте `.dmg` (или `TimeTracker-Mac-*.zip` — инструкция внутри в `README.md`).
+
+            **Что нового в v1.0.1:**
+            - Улучшен учёт созвонов в **Zoom**: если Zoom работает в фоне, пауза по простою отключается и время прослушивания созвона не теряется.
+            - Блок **«Чем вы занимались»** теперь раскрывается по клику — можно посмотреть конкретные созвоны, чаты, документы и сайты внутри каждой категории.
 
             Все данные хранятся строго локально на вашем компьютере.  
             Вопросы, баги и пожелания: Telegram `@getassistant54` или `getassist@yandex.ru`.

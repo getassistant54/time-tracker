@@ -1,6 +1,6 @@
 {
   "name": "local-time-tracker",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Локальный трекер рабочего времени с поддержкой профилей Chrome, Zoom, Telegram и разбора по проектам",
   "author": "Elena (@getassistant54)",
   "main": "electron/main.js",
