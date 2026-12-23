@@ -7,8 +7,8 @@
   "scripts": {
     "start": "node src/server.js",
     "electron": "electron .",
-    "build:win": "electron-builder --win",
-    "build:mac": "electron-builder --mac"
+    "build:win": "electron-builder --win --publish never",
+    "build:mac": "electron-builder --mac --publish never"
   },
   "devDependencies": {
     "electron": "^35.2.0",
@@ -16,7 +16,7 @@
   },
   "build": {
     "appId": "ru.getassistant.timetracker",
-    "productName": "Трекер времени",
+    "productName": "TimeTracker",
     "directories": {
       "output": "dist"
     },
@@ -47,7 +47,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Трекер времени",
+      "shortcutName": "TimeTracker",
+      "unicode": true,
       "installerLanguages": ["ru_RU", "en_US"],
       "language": "1049",
       "artifactName": "TimeTracker-Setup-${version}.exe"
