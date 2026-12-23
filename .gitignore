@@ -1,0 +1,6 @@
+node_modules/
+dist/
+data/
+*.lnk
+*.log
+.DS_Store

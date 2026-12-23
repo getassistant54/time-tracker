@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Мой трекер времени — TimeTracker</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" href="/favicon.ico" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="logo">
+        <div class="logo-icon">⏱</div>
+        <div>
+          <div class="logo-title">Трекер времени</div>
+          <div class="logo-sub" id="statusBadgeText">Запись идёт</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-tab="overview">
+          <span class="nav-ico">📊</span>
+          <span>Сводка</span>
+        </button>
+        <button class="nav-item" data-tab="inbox">
+          <span class="nav-ico">📥</span>
+          <span>Разобрать время</span>
+          <span class="nav-badge" id="inboxBadge" style="display:none">0</span>
+        </button>
+        <button class="nav-item" data-tab="projects">
+          <span class="nav-ico">📁</span>
+          <span>Мои проекты</span>
+        </button>
+        <button class="nav-item" data-tab="chrome">
+          <span class="nav-ico">🌐</span>
+          <span>Профили Chrome</span>
+        </button>
+        <button class="nav-item" data-tab="help">
+          <span class="nav-ico">❓</span>
+          <span>Справка и поддержка</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="live-card">
+          <div class="live-row">
+            <span class="live-dot" id="statusDot"></span>
+            <span class="live-label" id="liveStateLabel">Сейчас записывается</span>
+          </div>
+          <div class="live-text" id="liveActivity">Ожидание активности...</div>
+          <button class="btn btn-soft btn-full" id="pauseBtn" style="margin-top:10px;">
+            ⏸ Поставить на паузу
+          </button>
+        </div>
+
+        <div class="mode-card">
+          <label for="activeProjectSelect" class="mode-label">Куда писать спорное время:</label>
+          <select id="activeProjectSelect" class="full-select">
+            <option value="">Определять автоматически</option>
+          </select>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <main class="main">
+      <!-- Top filter bar -->
+      <header class="header">
+        <div>
+          <h1 id="pageTitle">Сводка за сегодня</h1>
+          <p class="subtitle" id="pageSubtitle">Все программы, профили Chrome, Zoom и Telegram</p>
+        </div>
+
+        <div class="header-actions">
+          <div class="segmented">
+            <button class="seg-btn active" data-preset="today">Сегодня</button>
+            <button class="seg-btn" data-preset="yesterday">Вчера</button>
+            <button class="seg-btn" data-preset="week">7 дней</button>
+            <button class="seg-btn" data-preset="month">Месяц</button>
+          </div>
+          <div class="date-range">
+            <input type="date" id="dateFrom" />
+            <span>—</span>
+            <input type="date" id="dateTo" />
+          </div>
+          <button class="btn btn-outline" id="exportCsvBtn" title="Скачать таблицу для Excel">
+            ⬇ Excel (CSV)
+          </button>
+        </div>
+      </header>
+
+      <!-- Gentle onboarding banner when no Chrome profiles connected -->
+      <div class="setup-banner" id="chromeBanner" style="display:none">
+        <div class="setup-banner-text">
+          <strong>Подключите профили Chrome — и время будет считаться само</strong>
+          <span>Каждый ваш профиль Chrome и ChatGPT в нём автоматически привяжется к своему проекту.</span>
+        </div>
+        <div class="setup-banner-actions">
+          <button class="btn btn-primary" onclick="switchTab('chrome')">Подключить за 1 минуту</button>
+          <button class="btn btn-ghost" id="dismissBannerBtn">Позже</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: OVERVIEW -->
+      <section class="panel active" id="tab-overview">
+        <!-- Big Summary Hero -->
+        <div class="card hero-card">
+          <div class="hero-top">
+            <div>
+              <div class="hero-caption">Всего рабочего времени</div>
+              <div class="hero-total" id="kpiTotal">0 мин</div>
+            </div>
+            <div class="hero-stats">
+              <div class="mini-stat">
+                <span class="mini-label">По проектам</span>
+                <strong class="text-green" id="kpiAssigned">0 мин</strong>
+              </div>
+              <div class="mini-stat clickable" id="kpiUnassignedCard" title="Нажмите, чтобы разобрать">
+                <span class="mini-label">Ждёт разбора →</span>
+                <strong class="text-amber" id="kpiUnassigned">0 мин</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label">Созвоны</span>
+                <strong class="text-blue" id="kpiCalls">0 мин</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stacked Color Bar -->
+          <div class="stacked-bar" id="stackedBar"></div>
+          <div class="stacked-legend" id="stackedLegend"></div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Projects Breakdown -->
+          <div class="card">
+            <div class="card-head">
+              <h2>По проектам</h2>
+              <span class="hint">Нажмите на проект, чтобы раскрыть детали</span>
+            </div>
+            <div id="projectsReportList" class="stack-list"></div>
+          </div>
+
+          <!-- Categories Breakdown -->
+          <div class="card">
+            <div class="card-head">
+              <h2>Чем вы занимались</h2>
+            </div>
+            <div id="categoriesReportList" class="stack-list"></div>
+          </div>
+        </div>
+
+        <!-- Timeline -->
+        <div class="card" style="margin-top: 18px;">
+          <div class="card-head">
+            <h2>Хронология дня</h2>
+            <span class="hint">Нажмите на любую строчку, чтобы перенести её в другой проект</span>
+          </div>
+          <div id="timelineList" class="timeline"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: INBOX -->
+      <section class="panel" id="tab-inbox">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Разобрать время по проектам</h2>
+              <p class="hint">Одинаковые чаты, документы и звонки собраны вместе. Просто нажмите на нужный проект.</p>
+            </div>
+            <label class="toggle-chip">
+              <input type="checkbox" id="rememberRuleToggle" checked />
+              <span>Запоминать мой выбор на будущее</span>
+            </label>
+          </div>
+          <div id="inboxList" class="inbox-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PROJECTS & RULES -->
+      <section class="panel" id="tab-projects">
+        <div class="card" style="margin-bottom: 18px;">
+          <div class="card-head">
+            <h2>Добавить новый проект</h2>
+          </div>
+          <form id="addProjectForm" class="add-project-bar">
+            <input type="text" id="newProjectName" placeholder="Например: ЕМКО, Клиент Анна, Личный блог..." required />
+            <div class="color-swatches" id="colorSwatches"></div>
+            <input type="color" id="newProjectColor" value="#6366f1" title="Свой цвет" />
+            <button type="submit" class="btn btn-primary">+ Создать проект</button>
+          </form>
+        </div>
+
+        <div id="projectsCardsGrid" class="projects-manage-grid"></div>
+      </section>
+
+      <!-- TAB 4: CHROME PROFILES -->
+      <section class="panel" id="tab-chrome">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <h2>Ваши профили Chrome</h2>
+            </div>
+            <p class="hint" style="margin-bottom: 14px;">
+              Выберите проект напротив каждого профиля — и всё время в этом профиле (включая ChatGPT) будет засчитываться автоматически.
+            </p>
+            <div id="chromeProfilesList" class="stack-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Как подключить за 1 минуту</h2>
+            </div>
+            <div class="path-box">
+              <div class="path-label">Папка с расширением:</div>
+              <div class="path-row">
+                <code id="extensionPathCode">time-tracker\chrome-extension</code>
+                <button class="btn btn-soft btn-sm" id="copyPathBtn">Скопировать путь</button>
+              </div>
+            </div>
+            <ol class="guide-steps">
+              <li>Откройте нужный профиль <b>Google Chrome</b>.</li>
+              <li>В адресной строке введите <code>chrome://extensions</code> и нажмите Enter.</li>
+              <li>Справа сверху включите переключатель <b>«Режим разработчика»</b>.</li>
+              <li>Нажмите <b>«Загрузить распакованное расширение»</b>, вставьте скопированный путь и выберите папку.</li>
+              <li>Нажмите на иконку <b>Time Tracker</b> на панели расширений Chrome и введите имя профиля (например, название проекта).</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: HELP & FEEDBACK -->
+      <section class="panel" id="tab-help">
+        <div class="card help-intro-card" style="margin-bottom: 18px;">
+          <h2>Как работает «Трекер времени»</h2>
+          <p class="help-text">
+            Трекер тихо работает в фоне на вашем компьютере и автоматически фиксирует, в каких программах, чатах, созвонах и профилях Chrome вы работаете.
+            Все данные хранятся <b>строго локально на вашем компьютере</b> — ничего никуда не отправляется.
+            Окно приложения можно спокойно закрывать: учёт времени продолжится в фоне.
+          </p>
+        </div>
+
+        <div class="help-grid">
+          <div class="card help-card">
+            <div class="help-card-title">📊 Сводка и отчёты</div>
+            <ul class="help-list">
+              <li>Переключайте период сверху: <b>Сегодня, Вчера, 7 дней, Месяц</b> или выберите любые даты.</li>
+              <li>Нажмите на любой проект в списке, чтобы раскрыть детали — на какие сайты и программы ушло время.</li>
+              <li>Нажмите на любую строку в <b>«Хронологии дня»</b>, чтобы перенести блок времени в другой проект или скрыть его.</li>
+              <li>Кнопка <b>«⬇ Excel (CSV)»</b> выгружает готовую таблицу за выбранный период.</li>
+            </ul>
+          </div>
+
+          <div class="card help-card">
+            <div class="help-card-title">📥 Разобрать и разделить время</div>
+            <ul class="help-list">
+              <li>Сюда попадает всё, что ещё не привязано к проекту (например, Zoom, Telegram, редкие документы Word/Excel).</li>
+              <li>Нажмите на кнопку нужного проекта — и вся группа сразу перенесётся туда.</li>
+              <li>Если включена галочка <b>«Запоминать мой выбор на будущее»</b>, трекер создаст авто-правило и в следующий раз разнесёт это сам.</li>
+              <li>Кнопка <b>«✂️ Разделить»</b> позволяет поделить время между несколькими проектами (например, 1 час в Telegram → 40 мин в один проект и 20 мин в другой).</li>
+            </ul>
+          </div>
+
+          <div class="card help-card">
+            <div class="help-card-title">📁 Мои проекты и 🌐 Профили Chrome</div>
+            <ul class="help-list">
+              <li>Создавайте проекты, меняйте их название и цвет кнопкой <b>«✏️ Изменить»</b> — накопленное время и привязки сохраняются.</li>
+              <li>Установите расширение из вкладки <b>«Профили Chrome»</b> в каждый рабочий профиль — и все вкладки, включая ChatGPT внутри профиля, будут считаться автоматически.</li>
+              <li><i>Лайфхак для Telegram:</i> если открыть <code>web.telegram.org</code> внутри рабочего профиля Chrome, переписка по проектам тоже будет считаться сама!</li>
+            </ul>
+          </div>
+
+          <div class="card help-card">
+            <div class="help-card-title">⚡ Умные детали</div>
+            <ul class="help-list">
+              <li><b>Простой:</b> если вы отошли от компьютера более чем на 4 минуты, время на паузе и не портит статистику.</li>
+              <li><b>Созвоны:</b> в Zoom, Google Meet и Телемосте защита от простоя отключается — время звонка считается полностью, даже если не трогать мышь.</li>
+              <li><b>Ручной режим:</b> внизу слева можно временно выбрать конкретный проект в списке <i>«Куда писать спорное время»</i> или поставить запись на паузу.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card contact-card" style="margin-top: 18px;">
+          <div class="contact-left">
+            <div class="contact-badge">Обратная связь и обновления</div>
+            <h2>Нашли баг, возникла проблема или есть идея?</h2>
+            <p class="help-text">
+              Напишите мне — поправим ошибки, поможем с настройкой и добавим полезные функции в следующие обновления!
+            </p>
+          </div>
+          <div class="contact-actions">
+            <a href="https://t.me/getassistant54" target="_blank" rel="noopener" class="btn btn-primary">
+              ✈ Telegram: @getassistant54
+            </a>
+            <a href="mailto:getassist@yandex.ru?subject=%D0%A2%D1%80%D0%B5%D0%BA%D0%B5%D1%80%20%D0%B2%D1%80%D0%B5%D0%BC%D0%B5%D0%BD%D0%B8%20%E2%80%94%20%D0%BE%D0%B1%D1%80%D0%B0%D1%82%D0%BD%D0%B0%D1%8F%20%D1%81%D0%B2%D1%8F%D0%B7%D1%8C" class="btn btn-outline">
+              ✉ getassist@yandex.ru
+            </a>
+            <button type="button" class="btn btn-soft btn-sm" id="copyEmailBtn">
+              Скопировать почту
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: Reassign timeline block -->
+  <div class="modal-backdrop" id="reassignModal" style="display:none">
+    <div class="modal">
+      <h3>Перенести в другой проект</h3>
+      <p class="hint" id="reassignModalDesc" style="margin: 6px 0 14px;"></p>
+      <div id="reassignProjectButtons" class="pill-buttons"></div>
+      <div class="modal-footer">
+        <button class="btn btn-danger-soft" id="reassignIgnoreBtn">Скрыть (не учитывать)</button>
+        <button class="btn btn-soft" id="reassignCancelBtn">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add rule inside a project -->
+  <div class="modal-backdrop" id="ruleModal" style="display:none">
+    <div class="modal">
+      <h3 id="ruleModalTitle">Добавить авто-привязку</h3>
+      <p class="hint" style="margin: 4px 0 14px;">Укажите, по чему трекер должен узнавать этот проект автоматически:</p>
+      <form id="modalRuleForm" class="modal-form">
+        <input type="hidden" id="modalRuleProjectId" />
+        <label class="field-label">Что проверять</label>
+        <select id="modalRuleField">
+          <option value="chrome_profile">Профиль Chrome (точное название)</option>
+          <option value="title">Чат Telegram, название файла или встречи</option>
+          <option value="domain">Адрес сайта (например, notion.so)</option>
+          <option value="app">Название программы (например, Zoom)</option>
+        </select>
+
+        <label class="field-label" style="margin-top: 10px;">Название / ключевое слово</label>
+        <input type="text" id="modalRuleValue" placeholder="Например: Команда ЕМКО" required />
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-soft" id="ruleModalCancel">Отмена</button>
+          <button type="submit" class="btn btn-primary">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Edit project name & color -->
+  <div class="modal-backdrop" id="editProjectModal" style="display:none">
+    <div class="modal">
+      <h3>Изменить проект</h3>
+      <form id="editProjectForm" class="modal-form" style="margin-top: 12px;">
+        <input type="hidden" id="editProjectId" />
+        <label class="field-label">Название проекта</label>
+        <input type="text" id="editProjectName" required />
+
+        <label class="field-label" style="margin-top: 12px;">Цвет</label>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="color-swatches" id="editColorSwatches"></div>
+          <input type="color" id="editProjectColor" />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-soft" id="editProjectCancel">Отмена</button>
+          <button type="submit" class="btn btn-primary">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Split time across multiple projects -->
+  <div class="modal-backdrop" id="splitModal" style="display:none">
+    <div class="modal">
+      <h3>Разделить время по проектам</h3>
+      <p class="hint" id="splitModalDesc" style="margin: 6px 0 14px;"></p>
+      <div id="splitRowsList" class="split-rows"></div>
+      <div class="split-summary" id="splitSummary"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-soft" id="splitCancelBtn">Отмена</button>
+        <button type="button" class="btn btn-primary" id="splitSaveBtn">Разделить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

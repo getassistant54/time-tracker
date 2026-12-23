@@ -1,0 +1,67 @@
+{
+  "name": "local-time-tracker",
+  "version": "1.0.0",
+  "description": "Локальный трекер рабочего времени с поддержкой профилей Chrome, Zoom, Telegram и разбора по проектам",
+  "author": "Elena (@getassistant54)",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "electron": "electron .",
+    "build:win": "electron-builder --win",
+    "build:mac": "electron-builder --mac"
+  },
+  "devDependencies": {
+    "electron": "^35.2.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "ru.getassistant.timetracker",
+    "productName": "Трекер времени",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "public/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "chrome-extension",
+        "to": "chrome-extension"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/tracker.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Трекер времени",
+      "installerLanguages": ["ru_RU", "en_US"],
+      "language": "1049",
+      "artifactName": "TimeTracker-Setup-${version}.exe"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["arm64", "x64"]
+        }
+      ],
+      "icon": "assets/tracker.png",
+      "category": "public.app-category.productivity",
+      "artifactName": "TimeTracker-${version}-${arch}.dmg"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Local Time Tracker — Профиль Chrome",
+  "version": "1.0.0",
+  "description": "Передаёт имя профиля Chrome и активную вкладку в локальный трекер рабочего времени",
+  "permissions": ["tabs", "storage", "alarms"],
+  "host_permissions": ["http://127.0.0.1:47321/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Time Tracker — Профиль"
+  }
+}
