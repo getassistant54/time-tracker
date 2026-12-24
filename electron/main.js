@@ -1,4 +1,5 @@
 const path = require('node:path');
+const fs = require('node:fs');
 const { app, BrowserWindow, Tray, Menu, nativeImage, shell } = require('electron');
 
 // Single-instance lock so clicking shortcut never opens duplicate windows
@@ -131,6 +132,17 @@ app.on('second-instance', () => {
 });
 
 app.whenReady().then(async () => {
+  // Enable autostart on first launch of the installed app (user can toggle it off anytime in tray)
+  if (app.isPackaged) {
+    const markerPath = path.join(app.getPath('userData'), '.autostart-initialized');
+    if (!fs.existsSync(markerPath)) {
+      try {
+        app.setLoginItemSettings({ openAtLogin: true });
+        fs.writeFileSync(markerPath, '1', 'utf8');
+      } catch {}
+    }
+  }
+
   await startTrackerServer();
   createWindow();
   createTray();

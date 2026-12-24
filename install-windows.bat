@@ -23,10 +23,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$vbs = Join-Path $dir 'launch-app.vbs'; " ^
   "$ico = Join-Path $dir 'assets\tracker.ico'; " ^
   "$targets = @((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Трекер времени.lnk'), (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Трекер времени.lnk')); " ^
-  "foreach ($t in $targets) { $s = $ws.CreateShortcut($t); $s.TargetPath = $wscript; $s.Arguments = '\"' + $vbs + '\"'; $s.WorkingDirectory = $dir; $s.IconLocation = $ico + ',0'; $s.Save() }"
+  "foreach ($t in $targets) { $s = $ws.CreateShortcut($t); $s.TargetPath = $wscript; $s.Arguments = '\"' + $vbs + '\"'; $s.WorkingDirectory = $dir; $s.IconLocation = $ico + ',0'; $s.Save() }; " ^
+  "$startupLnk = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup\LocalTimeTracker.lnk'; " ^
+  "$sh = $ws.CreateShortcut($startupLnk); $sh.TargetPath = $wscript; $sh.Arguments = '\"' + (Join-Path $dir 'start-hidden.vbs') + '\"'; $sh.WorkingDirectory = $dir; $sh.IconLocation = $ico + ',0'; $sh.Save()"
 
 echo.
-echo Gotovo! Yarlyk "Трекер времени" sozdan na Rabochem stole i v menyu Pusk.
+echo Gotovo! Yarlyk "Трекер времени" sozdan na Rabochem stole, v menyu Pusk i dobavlen v avtozagruzku Windows.
 echo Mozhete peretashchit ego na nizhnyuyu panel zadach.
 echo.
 start "" wscript.exe "%~dp0launch-app.vbs"
